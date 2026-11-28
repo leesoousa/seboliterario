@@ -55,3 +55,24 @@ def delete_book(book_id: int, db: Session = Depends(get_db)):
     db.delete(book)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{book_id}/sell", response_model=BookResponse, tags=["Vendas"])
+def sell_book(book_id: int, data: SaleRequest, db: Session = Depends(get_db)):
+    # 1. Verifica o livro e bloqueia sua linha durante a venda no PostgreSQL.
+    book = find_book(book_id, db, lock=True)
+
+    # 2. Verifica o cliente antes de verificar o status do livro.
+    customer = db.get(Customer, data.customer_id)
+    if customer is None:
+        raise HTTPException(status_code=404, detail="Cliente não encontrado")
+
+    # 3. Impede a venda de um exemplar que já foi vendido.
+    if book.status != "available":
+        raise HTTPException(status_code=409, detail="Este livro já foi vendido")
+
+    book.status = "sold"
+    book.customer_id = customer.id
+    db.commit()
+    db.refresh(book)
+    return book
