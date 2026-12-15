@@ -1,6 +1,5 @@
 from sqlalchemy import Column, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
-
 from .database import Base
 
 
@@ -22,6 +21,10 @@ class Book(Base):
     author = Column(String, nullable=False)
     price = Column(Float, nullable=False)
     status = Column(String, nullable=False, default="available")
-    customer_id = Column(Integer, ForeignKey("customers.id"), nullable=True)
+    customer_id = Column(
+        Integer,
+        ForeignKey("customers.id"),
+        nullable=True
+    )
 
     customer = relationship("Customer", back_populates="books")
